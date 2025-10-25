@@ -25,12 +25,13 @@ const io = new Server(httpsServer);
 
 const PORT = process.env.PORT || 3000;
 
-console.log('port', PORT)
+console.log('port', PORT);
 
-// Serve static files
+// ✅ FIX: Serve static files from /public *without* requiring /public prefix in URLs
+// e.g. /libs/react.development.js will serve from public/libs/react.development.js
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Routes
+// ✅ OPTIONAL: Add explicit routes for clarity (index, camera, viewer)
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -43,7 +44,7 @@ app.get('/viewer', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'viewer.html'));
 });
 
-// Socket.IO connection handling
+// ✅ Socket.IO logic
 io.on('connection', (socket) => {
   console.log(`Client connected: ${socket.id}`);
 
@@ -85,6 +86,7 @@ io.on('connection', (socket) => {
   });
 });
 
+// ✅ Start HTTPS server
 httpsServer.listen(PORT, () => {
   console.log(`\n🔒 HTTPS Surveillance Server running on port ${PORT}`);
   console.log(`\n📱 Access points (via HTTPS):`);
