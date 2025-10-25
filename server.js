@@ -1,13 +1,31 @@
-const express = require('express');
-const { createServer } = require('http');
-const { Server } = require('socket.io');
-const path = require('path');
+// server.js
+import fs from 'fs';
+import https from 'https';
+import express from 'express';
+import { Server } from 'socket.io';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
-const httpServer = createServer(app);
-const io = new Server(httpServer);
+
+// Load HTTPS key and certificate
+const options = {
+  key: fs.readFileSync('./certs/localhost-key.pem'),
+  cert: fs.readFileSync('./certs/localhost-cert.pem'),
+};
+
+// Create HTTPS server
+const httpsServer = https.createServer(options, app);
+
+// Attach Socket.IO to HTTPS server
+const io = new Server(httpsServer);
 
 const PORT = process.env.PORT || 3000;
+
+console.log('port', PORT)
 
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
@@ -29,7 +47,6 @@ app.get('/viewer', (req, res) => {
 io.on('connection', (socket) => {
   console.log(`Client connected: ${socket.id}`);
 
-  // Handle client type registration
   socket.on('register', (type) => {
     socket.clientType = type;
     console.log(`Client ${socket.id} registered as ${type}`);
@@ -41,10 +58,8 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Handle motion detection event from camera
   socket.on('motion-detected', (data) => {
     console.log(`Motion detected from camera ${socket.id}`);
-    // Relay image to all viewers
     io.to('viewers').emit('motion-alert', {
       image: data.image,
       timestamp: data.timestamp,
@@ -53,9 +68,7 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Handle periodic frame updates (optional low-FPS streaming)
   socket.on('frame-update', (data) => {
-    // Relay frame to all viewers
     io.to('viewers').emit('frame-update', {
       image: data.image,
       timestamp: data.timestamp,
@@ -63,22 +76,20 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Handle disconnection
   socket.on('disconnect', () => {
     console.log(`Client disconnected: ${socket.id} (${socket.clientType || 'unknown'})`);
   });
 
-  // Handle errors
   socket.on('error', (error) => {
     console.error(`Socket error from ${socket.id}:`, error);
   });
 });
 
-httpServer.listen(PORT, () => {
-  console.log(`\n🚀 Surveillance System Server running on port ${PORT}`);
-  console.log(`\n📱 Access points:`);
-  console.log(`   Home:   http://localhost:${PORT}`);
-  console.log(`   Camera: http://localhost:${PORT}/camera`);
-  console.log(`   Viewer: http://localhost:${PORT}/viewer`);
-  console.log(`\n💡 Open camera page on one device and viewer on another\n`);
+httpsServer.listen(PORT, () => {
+  console.log(`\n🔒 HTTPS Surveillance Server running on port ${PORT}`);
+  console.log(`\n📱 Access points (via HTTPS):`);
+  console.log(`   Home:   https://localhost:${PORT}`);
+  console.log(`   Camera: https://localhost:${PORT}/camera`);
+  console.log(`   Viewer: https://localhost:${PORT}/viewer`);
+  console.log(`\n💡 Open camera page on one device and viewer on another (use your local IP address)\n`);
 });
