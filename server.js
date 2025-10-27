@@ -44,12 +44,26 @@ app.get('/viewer', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'viewer.html'));
 });
 
+// Track connected clients
+const connectedClients = new Map();
+
 // ✅ Socket.IO logic
 io.on('connection', (socket) => {
-  console.log(`Client connected: ${socket.id}`);
+  const clientInfo = {
+    id: socket.id,
+    type: null,
+    address: socket.handshake.address,
+    connectedAt: new Date().toISOString(),
+    ip: socket.conn.remoteAddress || 'unknown'
+  };
+  
+  connectedClients.set(socket.id, clientInfo);
+  
+  console.log(`Client connected: ${socket.id} from ${clientInfo.ip}`);
 
   socket.on('register', (type) => {
     socket.clientType = type;
+    clientInfo.type = type;
     console.log(`Client ${socket.id} registered as ${type}`);
     
     if (type === 'viewer') {
@@ -57,6 +71,30 @@ io.on('connection', (socket) => {
     } else if (type === 'camera') {
       socket.join('cameras');
     }
+    
+    // Notify all clients about updated client list
+    broadcastClientList();
+  });
+  
+  // Handle requests for server info
+  socket.on('request-server-info', () => {
+    socket.emit('server-info', {
+      serverAddress: `https://localhost:${PORT}`,
+      port: PORT,
+      connectedClientsCount: connectedClients.size,
+      timestamp: new Date().toISOString()
+    });
+  });
+  
+  // Handle requests for client list
+  socket.on('request-client-list', () => {
+    const clientsArray = Array.from(connectedClients.values()).map(client => ({
+      id: client.id,
+      type: client.type,
+      connectedAt: client.connectedAt,
+      ip: client.ip
+    }));
+    socket.emit('client-list', clientsArray);
   });
 
   socket.on('motion-detected', (data) => {
@@ -79,12 +117,26 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     console.log(`Client disconnected: ${socket.id} (${socket.clientType || 'unknown'})`);
+    connectedClients.delete(socket.id);
+    broadcastClientList();
   });
 
   socket.on('error', (error) => {
     console.error(`Socket error from ${socket.id}:`, error);
   });
 });
+
+// Helper function to broadcast client list to all connected clients
+function broadcastClientList() {
+  const clientsArray = Array.from(connectedClients.values()).map(client => ({
+    id: client.id,
+    type: client.type,
+    connectedAt: client.connectedAt,
+    ip: client.ip
+  }));
+  
+  io.emit('client-list-updated', clientsArray);
+}
 
 // ✅ Start HTTPS server
 httpsServer.listen(PORT, () => {
