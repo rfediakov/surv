@@ -19,6 +19,11 @@ function CameraApp() {
   const [clientList, setClientList] = useState([]);
   const [wifiSignal, setWifiSignal] = useState(0);
   
+  // Store custom client names
+  const [clientNames, setClientNames] = useState({});
+  const [editingClientId, setEditingClientId] = useState(null);
+  const [editNameValue, setEditNameValue] = useState('');
+  
   // New feature states
   const [currentTheme, setCurrentTheme] = useState('');
   const [showConnectionInfo, setShowConnectionInfo] = useState(true);
@@ -243,6 +248,58 @@ function CameraApp() {
     localStorage.setItem('theme', currentTheme);
   }, [currentTheme]);
 
+  // Load client names from localStorage on mount
+  useEffect(() => {
+    const savedNames = localStorage.getItem('clientNames');
+    if (savedNames) {
+      try {
+        setClientNames(JSON.parse(savedNames));
+      } catch (e) {
+        console.error('Failed to parse client names:', e);
+      }
+    }
+  }, []);
+
+  // Save client names to localStorage when they change
+  useEffect(() => {
+    localStorage.setItem('clientNames', JSON.stringify(clientNames));
+  }, [clientNames]);
+
+  // Handler functions for renaming clients
+  const startEditing = (clientId, currentName) => {
+    setEditingClientId(clientId);
+    setEditNameValue(currentName || '');
+  };
+
+  const cancelEditing = () => {
+    setEditingClientId(null);
+    setEditNameValue('');
+  };
+
+  const saveClientName = (clientId) => {
+    if (editNameValue.trim()) {
+      setClientNames(prev => ({
+        ...prev,
+        [clientId]: editNameValue.trim()
+      }));
+    } else {
+      // Remove name if empty
+      setClientNames(prev => {
+        const newNames = { ...prev };
+        delete newNames[clientId];
+        return newNames;
+      });
+    }
+    setEditingClientId(null);
+    setEditNameValue('');
+  };
+
+  const getClientDisplayName = (client) => {
+    const customName = clientNames[client.id];
+    if (customName) return customName;
+    return `${client.type || 'unknown'}-${client.id.slice(0, 8)}`;
+  };
+
   // Format time helper
   const formatTime = (date) => {
     if (!date) return 'Never';
@@ -336,8 +393,52 @@ function CameraApp() {
                             ) : (
                               clientList.map((client) => (
                                 <div key={client.id} className="client-item">
-                                  <span className="client-type">{client.type || 'unknown'}</span>
-                                  <span className="client-id">{client.id.slice(0, 8)}...</span>
+                                  {editingClientId === client.id ? (
+                                    <div className="client-edit-form">
+                                      <input
+                                        type="text"
+                                        value={editNameValue}
+                                        onChange={(e) => setEditNameValue(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') saveClientName(client.id);
+                                          if (e.key === 'Escape') cancelEditing();
+                                        }}
+                                        className="client-name-input"
+                                        placeholder="Enter custom name"
+                                        autoFocus
+                                      />
+                                      <div className="client-edit-buttons">
+                                        <button
+                                          onClick={() => saveClientName(client.id)}
+                                          className="btn-icon save-btn"
+                                          title="Save"
+                                        >
+                                          ✓
+                                        </button>
+                                        <button
+                                          onClick={cancelEditing}
+                                          className="btn-icon cancel-btn"
+                                          title="Cancel"
+                                        >
+                                          ✕
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <div className="client-name-wrapper">
+                                        <span className="client-type">{client.type || 'unknown'}</span>
+                                        <span className="client-id">{getClientDisplayName(client)}</span>
+                                      </div>
+                                      <button
+                                        onClick={() => startEditing(client.id, clientNames[client.id])}
+                                        className="btn-icon edit-btn"
+                                        title="Rename client"
+                                      >
+                                        ✏️
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               ))
                             )}
