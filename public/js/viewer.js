@@ -9,6 +9,7 @@ function ViewerApp() {
   const [alerts, setAlerts] = useState([]);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [latestImage, setLatestImage] = useState(null);
+  const [autoScrollEnabled, setAutoScrollEnabled] = useState(false);
   
   // Info display states
   const [showServerInfo, setShowServerInfo] = useState(true);
@@ -153,9 +154,11 @@ function ViewerApp() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    // Auto-scroll to latest alert
-    alertsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [alerts]);
+    // Auto-scroll to latest alert only if enabled
+    if (autoScrollEnabled && alertsEndRef.current) {
+      alertsEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [alerts, autoScrollEnabled]);
 
   const clearAlerts = () => {
     setAlerts([]);
@@ -383,6 +386,20 @@ function ViewerApp() {
                     onChange={(e) => setSoundEnabled(e.target.checked)}
                   />
                   <label htmlFor="soundEnabled">Alert Sound</label>
+                </div>
+              </div>
+
+              {/* Display Behavior */}
+              <div className="settings-section">
+                <div className="settings-section-title">👀 Display Behavior</div>
+                <div className="toggle-item">
+                  <input 
+                    type="checkbox" 
+                    id="autoScrollEnabled"
+                    checked={autoScrollEnabled}
+                    onChange={(e) => setAutoScrollEnabled(e.target.checked)}
+                  />
+                  <label htmlFor="autoScrollEnabled">Auto-scroll to Latest Motion Alert</label>
                 </div>
               </div>
 
