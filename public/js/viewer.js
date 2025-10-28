@@ -27,6 +27,21 @@ function ViewerApp() {
   const [liveViewWidth, setLiveViewWidth] = useState(66);
   const [appVersion] = useState('1.1.0');
   
+  // Collapsible section states
+  const [showHeader, setShowHeader] = useState(true);
+  const [showConnectionSection, setShowConnectionSection] = useState(true);
+  const [showLiveViewSection, setShowLiveViewSection] = useState(true);
+  const [showAlertsSection, setShowAlertsSection] = useState(true);
+  const [showSettingsSection, setShowSettingsSection] = useState(true);
+  
+  // Latest activity timestamps
+  const [lastActivity, setLastActivity] = useState({
+    connection: new Date(),
+    liveView: new Date(),
+    alerts: new Date(),
+    settings: new Date()
+  });
+  
   const socketRef = useRef(null);
   const audioRef = useRef(null);
   const alertsEndRef = useRef(null);
@@ -191,6 +206,26 @@ function ViewerApp() {
     document.body.className = theme ? `theme-${theme}` : '';
   };
 
+  // Format time helper
+  const formatTimeShort = (date) => {
+    if (!date) return 'Never';
+    return new Date(date).toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
+
+  // Calculate time since activity
+  const getTimeSince = (date) => {
+    if (!date) return 'Never';
+    const now = new Date();
+    const diff = Math.floor((now - new Date(date)) / 1000);
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+  };
+
   // Load saved theme from localStorage
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') || '';
@@ -205,89 +240,223 @@ function ViewerApp() {
 
   return (
     <div className="app-container">
-      <header className="header">
-        <h1>👁️ Surveillance Viewer</h1>
-        <div className="status-bar">
-          <span className={`status-indicator ${isConnected ? 'active' : ''}`}></span>
-          <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
-        </div>
-      </header>
-
-      {/* Info Display Panel */}
-      {(showServerInfo || showWiFiSignal || showClientList) && (
-        <div className="info-panel">
-          {showServerInfo && serverInfo && (
-            <div className="info-section">
-              <h3>🔗 Connection Info</h3>
-              <div className="info-item">
-                <strong>Server:</strong> {serverInfo.serverAddress}
-              </div>
-              <div className="info-item">
-                <strong>Client:</strong> {getClientAddress()}
-              </div>
-            </div>
-          )}
-
-          {showWiFiSignal && (
-            <div className="info-section">
-              <h3>📶 WiFi Signal</h3>
-              <div className="info-item">
-                <strong>Strength:</strong> {Math.round(wifiSignal)}%
-                <div className="signal-bar">
-                  <div className="signal-fill" style={{ width: `${wifiSignal}%` }}></div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showClientList && (
-            <div className="info-section">
-              <h3>👥 Connected Clients ({clientList.length})</h3>
-              <div className="client-list">
-                {clientList.length === 0 ? (
-                  <div className="no-clients">No other clients connected</div>
-                ) : (
-                  clientList.map((client) => (
-                    <div key={client.id} className="client-item">
-                      <span className="client-type">{client.type || 'unknown'}</span>
-                      <span className="client-id">{client.id.slice(0, 8)}...</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+      {/* Collapsible Header Section */}
+      {showHeader ? (
+        <header className="header">
+          <h1>👁️ Surveillance Viewer</h1>
+          <div className="status-bar">
+            <span className={`status-indicator ${isConnected ? 'active' : ''}`}></span>
+            <span>{isConnected ? 'Connected' : 'Disconnected'}</span>
+            <button 
+              onClick={() => setShowHeader(false)}
+              className="collapse-btn"
+              title="Hide Header"
+            >
+              ▼
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="collapsed-section">
+          <button onClick={() => setShowHeader(true)} className="expand-btn">
+            👁️ Surveillance Viewer <span className="activity-time">{getTimeSince(lastActivity.connection)}</span>
+          </button>
         </div>
       )}
 
-      <div className="main-content viewer-layout">
-        {showLiveView && (
-        <div className="live-view" style={{ flex: liveViewWidth }}>
-          <h2>Live View</h2>
-          {latestImage ? (
-            <div className="live-image-container">
-              <img 
-                src={latestImage.image} 
-                alt="Latest capture" 
-                className="live-image"
-              />
-              <div className="live-overlay">
-                <span className={latestImage.isFrameUpdate ? 'frame-badge' : 'motion-badge'}>
-                  {latestImage.isFrameUpdate ? '📹 Live' : '🚨 MOTION'}
-                </span>
-                <span className="timestamp">{formatTime(latestImage.timestamp)}</span>
+      {/* Connection Info Section */}
+      {showConnectionInfo && (showServerInfo || showWiFiSignal || showClientList) && (
+        <>
+          {showConnectionSection ? (
+            <div className="collapsible-panel">
+              <div className="container-toggle" onClick={() => setShowConnectionSection(false)}>
+                <h3>🔗 Connection Info</h3>
+                <div>
+                  <span className="activity-badge">{getTimeSince(lastActivity.connection)}</span>
+                  <span className="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div className="collapsible-content">
+                <div className="info-panel">
+                  {showServerInfo && serverInfo && (
+                    <div className="info-section">
+                      <h4>Server & Client</h4>
+                      <div className="info-item">
+                        <strong>Server:</strong> {serverInfo.serverAddress}
+                      </div>
+                      <div className="info-item">
+                        <strong>Client:</strong> {getClientAddress()}
+                      </div>
+                    </div>
+                  )}
+
+                  {showWiFiSignal && (
+                    <div className="info-section">
+                      <h4>📶 WiFi Signal</h4>
+                      <div className="info-item">
+                        <strong>Strength:</strong> {Math.round(wifiSignal)}%
+                        <div className="signal-bar">
+                          <div className="signal-fill" style={{ width: `${wifiSignal}%` }}></div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {showClientList && (
+                    <div className="info-section">
+                      <h4>👥 Connected Clients ({clientList.length})</h4>
+                      <div className="client-list">
+                        {clientList.length === 0 ? (
+                          <div className="no-clients">No other clients connected</div>
+                        ) : (
+                          clientList.map((client) => (
+                            <div key={client.id} className="client-item">
+                              <span className="client-type">{client.type || 'unknown'}</span>
+                              <span className="client-id">{client.id.slice(0, 8)}...</span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
-            <div className="no-feed">
-              <div className="placeholder">
-                <p>Waiting for camera feed...</p>
-                <p className="hint">Make sure camera is active</p>
-              </div>
+            <div className="collapsed-section">
+              <button onClick={() => setShowConnectionSection(true)} className="expand-btn">
+                🔗 Connection Info <span className="activity-time">{getTimeSince(lastActivity.connection)}</span>
+              </button>
             </div>
           )}
-          
-          <div className="viewer-controls">
+        </>
+      )}
+
+      {/* Live View and Motion Alerts Layout */}
+      <div className="main-content viewer-layout">
+      {showLiveViewSection ? (
+        <div className="collapsible-panel">
+          <div className="container-toggle" onClick={() => setShowLiveViewSection(false)}>
+            <h2>📹 Live View</h2>
+            <div>
+              <span className="activity-badge">{getTimeSince(lastActivity.liveView)}</span>
+              <span className="collapse-icon">▼</span>
+            </div>
+          </div>
+          <div className="collapsible-content">
+            {showLiveView && (
+              <div className="live-view" style={{ flex: liveViewWidth }}>
+                <h2>Live Feed</h2>
+                {latestImage ? (
+                  <div className="live-image-container">
+                    <img 
+                      src={latestImage.image} 
+                      alt="Latest capture" 
+                      className="live-image"
+                    />
+                    <div className="live-overlay">
+                      <span className={latestImage.isFrameUpdate ? 'frame-badge' : 'motion-badge'}>
+                        {latestImage.isFrameUpdate ? '📹 Live' : '🚨 MOTION'}
+                      </span>
+                      <span className="timestamp">{formatTime(latestImage.timestamp)}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="no-feed">
+                    <div className="placeholder">
+                      <p>Waiting for camera feed...</p>
+                      <p className="hint">Make sure camera is active</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="collapsed-section">
+          <button onClick={() => setShowLiveViewSection(true)} className="expand-btn">
+            📹 Live View <span className="activity-time">{getTimeSince(lastActivity.liveView)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Motion Alerts Section */}
+      {showAlertsSection ? (
+        <div className="collapsible-panel">
+          <div className="container-toggle" onClick={() => setShowAlertsSection(false)}>
+            <h2>🚨 Motion Alerts ({alerts.length})</h2>
+            <div>
+              <span className="activity-badge">{getTimeSince(lastActivity.alerts)}</span>
+              <span className="collapse-icon">▼</span>
+            </div>
+          </div>
+          <div className="collapsible-content">
+            {showAlertsPanel && (
+              <div className="alerts-panel" style={{ flex: 100 - liveViewWidth }}>
+                <div className="alerts-header">
+                  {alerts.length > 0 && (
+                    <button onClick={clearAlerts} className="btn btn-sm">
+                      Clear All
+                    </button>
+                  )}
+                </div>
+                
+                <div className="alerts-list">
+                  {alerts.length === 0 ? (
+                    <div className="no-alerts">
+                      <p>No motion detected yet</p>
+                    </div>
+                  ) : (
+                    alerts.map((alert) => (
+                      <div key={alert.id} className="alert-item">
+                        <img 
+                          src={alert.image} 
+                          alt={`Motion at ${formatTime(alert.timestamp)}`}
+                          className="alert-thumbnail"
+                          onClick={() => setLatestImage(alert)}
+                        />
+                        <div className="alert-info">
+                          <div className="alert-time">
+                            {formatTime(alert.timestamp)}
+                          </div>
+                          <div className="alert-date">
+                            {formatDate(alert.timestamp)}
+                          </div>
+                          {alert.score && (
+                            <div className="alert-score">
+                              Score: {alert.score}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <div ref={alertsEndRef} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="collapsed-section">
+          <button onClick={() => setShowAlertsSection(true)} className="expand-btn">
+            🚨 Motion Alerts ({alerts.length}) <span className="activity-time">{getTimeSince(lastActivity.alerts)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Settings Section */}
+      {showSettingsSection ? (
+        <div className="collapsible-panel">
+          <div className="container-toggle" onClick={() => setShowSettingsSection(false)}>
+            <h3>⚙️ Settings</h3>
+            <div>
+              <span className="activity-badge">{getTimeSince(lastActivity.settings)}</span>
+              <span className="collapse-icon">▼</span>
+            </div>
+          </div>
+          <div className="collapsible-content">
             <div className="settings-container">
               {/* Theme Selector */}
               <div className="settings-section">
@@ -444,52 +613,12 @@ function ViewerApp() {
             </div>
           </div>
         </div>
-        )}
-
-        {showAlertsPanel && (
-        <div className="alerts-panel" style={{ flex: 100 - liveViewWidth }}>
-          <div className="alerts-header">
-            <h2>Motion Alerts ({alerts.length})</h2>
-            {alerts.length > 0 && (
-              <button onClick={clearAlerts} className="btn btn-sm">
-                Clear All
-              </button>
-            )}
+        ) : (
+          <div className="collapsed-section">
+            <button onClick={() => setShowSettingsSection(true)} className="expand-btn">
+              ⚙️ Settings <span className="activity-time">{getTimeSince(lastActivity.settings)}</span>
+            </button>
           </div>
-          
-          <div className="alerts-list">
-            {alerts.length === 0 ? (
-              <div className="no-alerts">
-                <p>No motion detected yet</p>
-              </div>
-            ) : (
-              alerts.map((alert) => (
-                <div key={alert.id} className="alert-item">
-                  <img 
-                    src={alert.image} 
-                    alt={`Motion at ${formatTime(alert.timestamp)}`}
-                    className="alert-thumbnail"
-                    onClick={() => setLatestImage(alert)}
-                  />
-                  <div className="alert-info">
-                    <div className="alert-time">
-                      {formatTime(alert.timestamp)}
-                    </div>
-                    <div className="alert-date">
-                      {formatDate(alert.timestamp)}
-                    </div>
-                    {alert.score && (
-                      <div className="alert-score">
-                        Score: {alert.score}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-            <div ref={alertsEndRef} />
-          </div>
-        </div>
         )}
       </div>
     </div>
