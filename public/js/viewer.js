@@ -18,6 +18,14 @@ function ViewerApp() {
   const [clientList, setClientList] = useState([]);
   const [wifiSignal, setWifiSignal] = useState(0);
   
+  // New feature states
+  const [currentTheme, setCurrentTheme] = useState('');
+  const [showConnectionInfo, setShowConnectionInfo] = useState(true);
+  const [showLiveView, setShowLiveView] = useState(true);
+  const [showAlertsPanel, setShowAlertsPanel] = useState(true);
+  const [liveViewWidth, setLiveViewWidth] = useState(66);
+  const [appVersion] = useState('1.1.0');
+  
   const socketRef = useRef(null);
   const audioRef = useRef(null);
   const alertsEndRef = useRef(null);
@@ -174,6 +182,24 @@ function ViewerApp() {
     return socketRef.current.io.engine.transport.socket?.localAddress || window.location.href;
   };
 
+  // Theme switching handler
+  const handleThemeChange = (theme) => {
+    setCurrentTheme(theme);
+    document.body.className = theme ? `theme-${theme}` : '';
+  };
+
+  // Load saved theme from localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || '';
+    setCurrentTheme(savedTheme);
+    handleThemeChange(savedTheme);
+  }, []);
+
+  // Save theme to localStorage
+  useEffect(() => {
+    localStorage.setItem('theme', currentTheme);
+  }, [currentTheme]);
+
   return (
     <div className="app-container">
       <header className="header">
@@ -232,7 +258,8 @@ function ViewerApp() {
       )}
 
       <div className="main-content viewer-layout">
-        <div className="live-view">
+        {showLiveView && (
+        <div className="live-view" style={{ flex: liveViewWidth }}>
           <h2>Live View</h2>
           {latestImage ? (
             <div className="live-image-container">
@@ -258,46 +285,152 @@ function ViewerApp() {
           )}
           
           <div className="viewer-controls">
-            <label className="sound-toggle">
-              <input 
-                type="checkbox" 
-                checked={soundEnabled}
-                onChange={(e) => setSoundEnabled(e.target.checked)}
-              />
-              Alert Sound
-            </label>
-            
-            <div className="display-options">
-              <h4>Display Options</h4>
-              <label className="sound-toggle">
-                <input 
-                  type="checkbox" 
-                  checked={showServerInfo}
-                  onChange={(e) => setShowServerInfo(e.target.checked)}
-                />
-                Server/Client Address
-              </label>
-              <label className="sound-toggle">
-                <input 
-                  type="checkbox" 
-                  checked={showWiFiSignal}
-                  onChange={(e) => setShowWiFiSignal(e.target.checked)}
-                />
-                WiFi Signal
-              </label>
-              <label className="sound-toggle">
-                <input 
-                  type="checkbox" 
-                  checked={showClientList}
-                  onChange={(e) => setShowClientList(e.target.checked)}
-                />
-                Connected Clients
-              </label>
+            <div className="settings-container">
+              {/* Theme Selector */}
+              <div className="settings-section">
+                <div className="settings-section-title">🎨 Theme</div>
+                <div className="theme-buttons">
+                  <button 
+                    className={`theme-btn ${currentTheme === '' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('')}
+                  >
+                    Default
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'hackers' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('hackers')}
+                  >
+                    Hackers
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'pentagon' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('pentagon')}
+                  >
+                    Pentagon
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'cyberpunk' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('cyberpunk')}
+                  >
+                    Cyberpunk
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'kali' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('kali')}
+                  >
+                    Kali Linux
+                  </button>
+                </div>
+              </div>
+
+              {/* Container Visibility Controls */}
+              <div className="settings-section">
+                <div className="settings-section-title">👁️ Show/Hide Containers</div>
+                <div className="toggle-group">
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showConnectionViewer"
+                      checked={showConnectionInfo}
+                      onChange={(e) => setShowConnectionInfo(e.target.checked)}
+                    />
+                    <label htmlFor="showConnectionViewer">Connection Info Panel</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showLiveView"
+                      checked={showLiveView}
+                      onChange={(e) => setShowLiveView(e.target.checked)}
+                    />
+                    <label htmlFor="showLiveView">Live View Container</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showAlerts"
+                      checked={showAlertsPanel}
+                      onChange={(e) => setShowAlertsPanel(e.target.checked)}
+                    />
+                    <label htmlFor="showAlerts">Motion Alerts Container</label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live View Width Control */}
+              <div className="settings-section">
+                <div className="settings-section-title">📐 Live View Width</div>
+                <div className="width-control">
+                  <input 
+                    type="range" 
+                    min="40" 
+                    max="80" 
+                    value={liveViewWidth}
+                    onChange={(e) => setLiveViewWidth(e.target.value)}
+                  />
+                  <div className="width-display">{liveViewWidth}%</div>
+                </div>
+              </div>
+
+              {/* Sound Settings */}
+              <div className="settings-section">
+                <div className="settings-section-title">🔊 Sound</div>
+                <div className="toggle-item">
+                  <input 
+                    type="checkbox" 
+                    id="soundEnabled"
+                    checked={soundEnabled}
+                    onChange={(e) => setSoundEnabled(e.target.checked)}
+                  />
+                  <label htmlFor="soundEnabled">Alert Sound</label>
+                </div>
+              </div>
+
+              {/* Info Display */}
+              <div className="settings-section">
+                <div className="settings-section-title">📊 Info Display</div>
+                <div className="toggle-group">
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showServerInfo"
+                      checked={showServerInfo}
+                      onChange={(e) => setShowServerInfo(e.target.checked)}
+                    />
+                    <label htmlFor="showServerInfo">Server/Client Address</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showWiFiInfo"
+                      checked={showWiFiSignal}
+                      onChange={(e) => setShowWiFiSignal(e.target.checked)}
+                    />
+                    <label htmlFor="showWiFiInfo">WiFi Signal</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showClientsInfo"
+                      checked={showClientList}
+                      onChange={(e) => setShowClientList(e.target.checked)}
+                    />
+                    <label htmlFor="showClientsInfo">Connected Clients</label>
+                  </div>
+                </div>
+              </div>
+
+              {/* App Version */}
+              <div className="version-display">
+                <span className="version-label">App Version:</span> {appVersion}
+              </div>
             </div>
           </div>
         </div>
+        )}
 
-        <div className="alerts-panel">
+        {showAlertsPanel && (
+        <div className="alerts-panel" style={{ flex: 100 - liveViewWidth }}>
           <div className="alerts-header">
             <h2>Motion Alerts ({alerts.length})</h2>
             {alerts.length > 0 && (
@@ -340,6 +473,7 @@ function ViewerApp() {
             <div ref={alertsEndRef} />
           </div>
         </div>
+        )}
       </div>
     </div>
   );

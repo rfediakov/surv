@@ -1,6 +1,6 @@
 {
   "name": "surveillance-system",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Motion detection surveillance system using DiffCam Engine, Socket.IO, and React",
   "main": "server.js",
   "scripts": {

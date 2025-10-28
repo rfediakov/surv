@@ -19,6 +19,29 @@ function CameraApp() {
   const [clientList, setClientList] = useState([]);
   const [wifiSignal, setWifiSignal] = useState(0);
   
+  // New feature states
+  const [currentTheme, setCurrentTheme] = useState('');
+  const [showConnectionInfo, setShowConnectionInfo] = useState(true);
+  const [showVideoContainer, setShowVideoContainer] = useState(true);
+  const [showSettingsContainer, setShowSettingsContainer] = useState(true);
+  const [liveViewWidth, setLiveViewWidth] = useState(100);
+  const [appVersion] = useState('1.1.0');
+  
+  // Collapsible section states
+  const [showHeader, setShowHeader] = useState(true);
+  const [showConnectionSection, setShowConnectionSection] = useState(true);
+  const [showLiveViewSection, setShowLiveViewSection] = useState(true);
+  const [showMotionAlertsSection, setShowMotionAlertsSection] = useState(true);
+  const [showSettingsSection, setShowSettingsSection] = useState(true);
+  
+  // Latest activity timestamps
+  const [lastActivity, setLastActivity] = useState({
+    connection: new Date(),
+    liveView: new Date(),
+    motion: null,
+    settings: new Date()
+  });
+  
   const videoRef = useRef(null);
   const captureCanvasRef = useRef(null);
   const diffCanvasRef = useRef(null);
@@ -140,6 +163,12 @@ function CameraApp() {
           setMotionCount(prev => prev + 1);
           setStatus(`Motion detected! Score: ${motionData.score}`);
           
+          // Update last activity
+          setLastActivity(prev => ({
+            ...prev,
+            motion: new Date()
+          }));
+          
           // Play alert sound
           if (soundEnabled && audioRef.current) {
             audioRef.current.play().catch(e => console.log('Audio play failed:', e));
@@ -196,173 +225,415 @@ function CameraApp() {
     return socketRef.current.io.engine.transport.socket?.localAddress || window.location.href;
   };
 
+  // Theme switching handler
+  const handleThemeChange = (theme) => {
+    setCurrentTheme(theme);
+    document.body.className = theme ? `theme-${theme}` : '';
+  };
+
+  // Load saved theme from localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || '';
+    setCurrentTheme(savedTheme);
+    handleThemeChange(savedTheme);
+  }, []);
+
+  // Save theme to localStorage
+  useEffect(() => {
+    localStorage.setItem('theme', currentTheme);
+  }, [currentTheme]);
+
+  // Format time helper
+  const formatTime = (date) => {
+    if (!date) return 'Never';
+    return new Date(date).toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
+
+  // Calculate time since activity
+  const getTimeSince = (date) => {
+    if (!date) return 'Never';
+    const now = new Date();
+    const diff = Math.floor((now - new Date(date)) / 1000);
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+  };
+
   return (
     <div className="app-container">
-      <header className="header">
-        <h1>📹 Surveillance Camera</h1>
-        <div className="status-bar">
-          <span className={`status-indicator ${isActive ? 'active' : ''}`}></span>
-          <span>{status}</span>
-        </div>
-      </header>
-
-      {/* Info Display Panel */}
-      {(showServerInfo || showWiFiSignal || showClientList) && (
-        <div className="info-panel">
-          {showServerInfo && serverInfo && (
-            <div className="info-section">
-              <h3>🔗 Connection Info</h3>
-              <div className="info-item">
-                <strong>Server:</strong> {serverInfo.serverAddress}
-              </div>
-              <div className="info-item">
-                <strong>Client:</strong> {getClientAddress()}
-              </div>
-            </div>
-          )}
-
-          {showWiFiSignal && (
-            <div className="info-section">
-              <h3>📶 WiFi Signal</h3>
-              <div className="info-item">
-                <strong>Strength:</strong> {Math.round(wifiSignal)}%
-                <div className="signal-bar">
-                  <div className="signal-fill" style={{ width: `${wifiSignal}%` }}></div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showClientList && (
-            <div className="info-section">
-              <h3>👥 Connected Clients ({clientList.length})</h3>
-              <div className="client-list">
-                {clientList.length === 0 ? (
-                  <div className="no-clients">No other clients connected</div>
-                ) : (
-                  clientList.map((client) => (
-                    <div key={client.id} className="client-item">
-                      <span className="client-type">{client.type || 'unknown'}</span>
-                      <span className="client-id">{client.id.slice(0, 8)}...</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+      {/* Collapsible Header Section */}
+      {showHeader ? (
+        <header className="header">
+          <h1>📹 Surveillance Camera</h1>
+          <div className="status-bar">
+            <span className={`status-indicator ${isActive ? 'active' : ''}`}></span>
+            <span>{status}</span>
+            <button 
+              onClick={() => setShowHeader(false)}
+              className="collapse-btn"
+              title="Hide Header"
+            >
+              ▼
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="collapsed-section">
+          <button onClick={() => setShowHeader(true)} className="expand-btn">
+            📹 Surveillance Camera <span className="activity-time">{getTimeSince(lastActivity.connection)}</span>
+          </button>
         </div>
       )}
 
+      {/* Connection Info Section */}
+      {showConnectionInfo && (showServerInfo || showWiFiSignal || showClientList) && (
+        <>
+          {showConnectionSection ? (
+            <div className="collapsible-panel">
+              <div className="container-toggle" onClick={() => setShowConnectionSection(false)}>
+                <h3>🔗 Connection Info</h3>
+                <div>
+                  <span className="activity-badge">{getTimeSince(lastActivity.connection)}</span>
+                  <span className="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div className="collapsible-content">
+                <div className="info-panel">
+                      {showServerInfo && serverInfo && (
+                        <div className="info-section">
+                          <h4>Server & Client</h4>
+                          <div className="info-item">
+                            <strong>Server:</strong> {serverInfo.serverAddress}
+                          </div>
+                          <div className="info-item">
+                            <strong>Client:</strong> {getClientAddress()}
+                          </div>
+                        </div>
+                      )}
+
+                      {showWiFiSignal && (
+                        <div className="info-section">
+                          <h4>📶 WiFi Signal</h4>
+                          <div className="info-item">
+                            <strong>Strength:</strong> {Math.round(wifiSignal)}%
+                            <div className="signal-bar">
+                              <div className="signal-fill" style={{ width: `${wifiSignal}%` }}></div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {showClientList && (
+                        <div className="info-section">
+                          <h4>👥 Connected Clients ({clientList.length})</h4>
+                          <div className="client-list">
+                            {clientList.length === 0 ? (
+                              <div className="no-clients">No other clients connected</div>
+                            ) : (
+                              clientList.map((client) => (
+                                <div key={client.id} className="client-item">
+                                  <span className="client-type">{client.type || 'unknown'}</span>
+                                  <span className="client-id">{client.id.slice(0, 8)}...</span>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      )}
+              </div>
+            </div>
+          </div>
+          ) : (
+          <div className="collapsed-section">
+            <button onClick={() => setShowConnectionSection(true)} className="expand-btn">
+              🔗 Connection Info <span className="activity-time">{getTimeSince(lastActivity.connection)}</span>
+            </button>
+          </div>
+          )}
+        </>
+      )}
+
+      {/* Live View Section */}
       <div className="main-content">
-        <div className="video-container">
-          <video ref={videoRef} autoPlay playsInline muted style={{ display: 'none' }}></video>
-          
-          <div className="canvas-wrapper">
-            <canvas ref={captureCanvasRef} width="640" height="480" className="main-canvas"></canvas>
-            <canvas ref={motionCanvasRef} width="640" height="480" className="overlay-canvas"></canvas>
-            <canvas ref={diffCanvasRef} width="640" height="480" style={{ display: 'none' }}></canvas>
+        {showLiveViewSection ? (
+          <div className="collapsible-panel">
+            <div className="container-toggle" onClick={() => setShowLiveViewSection(false)}>
+              <h3>📹 Live View</h3>
+              <div>
+                <span className="activity-badge">{getTimeSince(lastActivity.liveView)}</span>
+                {lastActivity.motion && (
+                  <span className="activity-badge" style={{ background: 'var(--danger-color)' }}>
+                    🚨 Motion {getTimeSince(lastActivity.motion)}
+                  </span>
+                )}
+                <span className="collapse-icon">▼</span>
+              </div>
+            </div>
+            <div className="collapsible-content">
+              {showVideoContainer && (
+                <div className="video-container" style={{ width: `${liveViewWidth}%`, margin: '0 auto' }}>
+                  <video ref={videoRef} autoPlay playsInline muted style={{ display: 'none' }}></video>
+                  
+                  <div className="canvas-wrapper">
+                    <canvas ref={captureCanvasRef} width="640" height="480" className="main-canvas"></canvas>
+                    <canvas ref={motionCanvasRef} width="640" height="480" className="overlay-canvas"></canvas>
+                    <canvas ref={diffCanvasRef} width="640" height="480" style={{ display: 'none' }}></canvas>
+                  </div>
+                  
+                  <div className="motion-counter">
+                    Motion Events: <strong>{motionCount}</strong>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          
-          <div className="motion-counter">
-            Motion Events: <strong>{motionCount}</strong>
+        ) : (
+          <div className="collapsed-section">
+            <button onClick={() => setShowLiveViewSection(true)} className="expand-btn">
+              📹 Live View <span className="activity-time">{getTimeSince(lastActivity.liveView)}</span>
+              {lastActivity.motion && ` | 🚨 Motion ${getTimeSince(lastActivity.motion)}`}
+            </button>
           </div>
+        )}
+        
+        {/* Motion Alerts Section */}
+        {showMotionAlertsSection ? (
+          <div className="collapsible-panel">
+            <div className="container-toggle" onClick={() => setShowMotionAlertsSection(false)}>
+              <h3>🚨 Motion Alerts</h3>
+              <div>
+                <span className="activity-badge">{lastActivity.motion ? getTimeSince(lastActivity.motion) : 'None yet'}</span>
+                <span className="collapse-icon">▼</span>
+              </div>
+            </div>
+            <div className="collapsible-content">
+              <div className="motion-alerts-info">
+                <p><strong>Total Events:</strong> {motionCount}</p>
+                <p><strong>Last Motion:</strong> {lastActivity.motion ? formatTime(lastActivity.motion) : 'No motion detected yet'}</p>
+                <p><strong>Status:</strong> {isActive ? '🟢 Active' : '🔴 Inactive'}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="collapsed-section">
+            <button onClick={() => setShowMotionAlertsSection(true)} className="expand-btn">
+              🚨 Motion Alerts <span className="activity-time">{lastActivity.motion ? getTimeSince(lastActivity.motion) : 'None'}</span>
+            </button>
+          </div>
+        )}
+
+      {/* Camera Control Button - Always Visible */}
+      <div className="controls">
+        <div className="button-group">
+          {!isActive ? (
+            <button onClick={startCamera} className="btn btn-primary">
+              ▶️ Start Camera
+            </button>
+          ) : (
+            <button onClick={stopCamera} className="btn btn-danger">
+              ⏹️ Stop Camera
+            </button>
+          )}
         </div>
+      </div>
 
-        <div className="controls">
-          <div className="button-group">
-            {!isActive ? (
-              <button onClick={startCamera} className="btn btn-primary">
-                Start Camera
-              </button>
-            ) : (
-              <button onClick={stopCamera} className="btn btn-danger">
-                Stop Camera
-              </button>
-            )}
+      {/* Settings Section */}
+      {showSettingsSection ? (
+          <div className="collapsible-panel">
+            <div className="container-toggle" onClick={() => setShowSettingsSection(false)}>
+              <h3>⚙️ Settings</h3>
+              <div>
+                <span className="activity-badge">{getTimeSince(lastActivity.settings)}</span>
+                <span className="collapse-icon">▼</span>
+              </div>
+            </div>
+            <div className="collapsible-content">
+              {showSettingsContainer && (
+                <div className="settings">
+                  <div className="settings-container">
+              {/* Theme Selector */}
+              <div className="settings-section">
+                <div className="settings-section-title">🎨 Theme</div>
+                <div className="theme-buttons">
+                  <button 
+                    className={`theme-btn ${currentTheme === '' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('')}
+                  >
+                    Default
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'hackers' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('hackers')}
+                  >
+                    Hackers
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'pentagon' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('pentagon')}
+                  >
+                    Pentagon
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'cyberpunk' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('cyberpunk')}
+                  >
+                    Cyberpunk
+                  </button>
+                  <button 
+                    className={`theme-btn ${currentTheme === 'kali' ? 'active' : ''}`}
+                    onClick={() => handleThemeChange('kali')}
+                  >
+                    Kali Linux
+                  </button>
+                </div>
+              </div>
+
+              {/* Container Visibility Controls */}
+              <div className="settings-section">
+                <div className="settings-section-title">👁️ Show/Hide Containers</div>
+                <div className="toggle-group">
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showConnection"
+                      checked={showConnectionInfo}
+                      onChange={(e) => setShowConnectionInfo(e.target.checked)}
+                    />
+                    <label htmlFor="showConnection">Connection Info Panel</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showVideo"
+                      checked={showVideoContainer}
+                      onChange={(e) => setShowVideoContainer(e.target.checked)}
+                    />
+                    <label htmlFor="showVideo">Video Container</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showSettings"
+                      checked={showSettingsContainer}
+                      onChange={(e) => setShowSettingsContainer(e.target.checked)}
+                    />
+                    <label htmlFor="showSettings">Settings Container</label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live View Width Control */}
+              <div className="settings-section">
+                <div className="settings-section-title">📐 Video Width</div>
+                <div className="width-control">
+                  <input 
+                    type="range" 
+                    min="50" 
+                    max="100" 
+                    value={liveViewWidth}
+                    onChange={(e) => setLiveViewWidth(e.target.value)}
+                  />
+                  <div className="width-display">{liveViewWidth}%</div>
+                </div>
+              </div>
+
+              {/* Motion Detection Settings */}
+              <div className="settings-section">
+                <div className="settings-section-title">🎯 Motion Detection</div>
+                <div className="setting-item">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={soundEnabled}
+                      onChange={(e) => setSoundEnabled(e.target.checked)}
+                    />
+                    Alert Sound
+                  </label>
+                </div>
+                <div className="setting-item">
+                  <label>
+                    Pixel Sensitivity: {sensitivity.pixel}
+                    <input 
+                      type="range" 
+                      min="10" 
+                      max="100" 
+                      value={sensitivity.pixel}
+                      onChange={(e) => updateSensitivity('pixel', e.target.value)}
+                      disabled={!isActive}
+                    />
+                  </label>
+                  <small>Lower = more sensitive to pixel changes</small>
+                </div>
+                <div className="setting-item">
+                  <label>
+                    Motion Threshold: {sensitivity.score}
+                    <input 
+                      type="range" 
+                      min="5" 
+                      max="50" 
+                      value={sensitivity.score}
+                      onChange={(e) => updateSensitivity('score', e.target.value)}
+                      disabled={!isActive}
+                    />
+                  </label>
+                  <small>Lower = triggers on smaller movements</small>
+                </div>
+              </div>
+
+              {/* Display Options */}
+              <div className="settings-section">
+                <div className="settings-section-title">📊 Info Display</div>
+                <div className="toggle-group">
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showServer"
+                      checked={showServerInfo}
+                      onChange={(e) => setShowServerInfo(e.target.checked)}
+                    />
+                    <label htmlFor="showServer">Server/Client Address</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showWiFi"
+                      checked={showWiFiSignal}
+                      onChange={(e) => setShowWiFiSignal(e.target.checked)}
+                    />
+                    <label htmlFor="showWiFi">WiFi Signal</label>
+                  </div>
+                  <div className="toggle-item">
+                    <input 
+                      type="checkbox" 
+                      id="showClients"
+                      checked={showClientList}
+                      onChange={(e) => setShowClientList(e.target.checked)}
+                    />
+                    <label htmlFor="showClients">Connected Clients</label>
+                  </div>
+                </div>
+              </div>
+
+                    {/* App Version */}
+                    <div className="version-display">
+                      <span className="version-label">App Version:</span> {appVersion}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-
-          <div className="settings">
-            <h3>Settings</h3>
-            
-            <div className="setting-item">
-              <label>
-                <input 
-                  type="checkbox" 
-                  checked={soundEnabled}
-                  onChange={(e) => setSoundEnabled(e.target.checked)}
-                />
-                Alert Sound
-              </label>
-            </div>
-            
-            <div className="setting-group">
-              <h4>Display Options</h4>
-              
-              <div className="setting-item">
-                <label>
-                  <input 
-                    type="checkbox" 
-                    checked={showServerInfo}
-                    onChange={(e) => setShowServerInfo(e.target.checked)}
-                  />
-                  Show Server/Client Address
-                </label>
-              </div>
-
-              <div className="setting-item">
-                <label>
-                  <input 
-                    type="checkbox" 
-                    checked={showWiFiSignal}
-                    onChange={(e) => setShowWiFiSignal(e.target.checked)}
-                  />
-                  Show WiFi Signal
-                </label>
-              </div>
-
-              <div className="setting-item">
-                <label>
-                  <input 
-                    type="checkbox" 
-                    checked={showClientList}
-                    onChange={(e) => setShowClientList(e.target.checked)}
-                  />
-                  Show Connected Clients
-                </label>
-              </div>
-            </div>
-
-            <div className="setting-item">
-              <label>
-                Pixel Sensitivity: {sensitivity.pixel}
-                <input 
-                  type="range" 
-                  min="10" 
-                  max="100" 
-                  value={sensitivity.pixel}
-                  onChange={(e) => updateSensitivity('pixel', e.target.value)}
-                  disabled={!isActive}
-                />
-              </label>
-              <small>Lower = more sensitive to pixel changes</small>
-            </div>
-
-            <div className="setting-item">
-              <label>
-                Motion Threshold: {sensitivity.score}
-                <input 
-                  type="range" 
-                  min="5" 
-                  max="50" 
-                  value={sensitivity.score}
-                  onChange={(e) => updateSensitivity('score', e.target.value)}
-                  disabled={!isActive}
-                />
-              </label>
-              <small>Lower = triggers on smaller movements</small>
-            </div>
+        ) : (
+          <div className="collapsed-section">
+            <button onClick={() => setShowSettingsSection(true)} className="expand-btn">
+              ⚙️ Settings <span className="activity-time">{getTimeSince(lastActivity.settings)}</span>
+            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
