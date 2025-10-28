@@ -14,9 +14,14 @@ class DiffCamEngine {
     this.motionCanvas = null;
     this.motionContext = null;
     
+    // Internal canvas for frame storage
+    this.frameStorageCanvas = null;
+    this.frameStorageContext = null;
+    
     this.isReadyToDiff = false;
     this.pixelDiffThreshold = 32; // Sensitivity for pixel difference
     this.scoreThreshold = 20; // Minimum score to trigger motion
+    this.showDiff = false; // Whether to show diff visualization
     
     this.callbacks = {
       onFrame: null,
@@ -37,8 +42,15 @@ class DiffCamEngine {
     this.diffContext = this.diffCanvas.getContext('2d');
     this.motionContext = this.motionCanvas.getContext('2d');
     
+    // Create internal canvas for frame storage
+    this.frameStorageCanvas = document.createElement('canvas');
+    this.frameStorageCanvas.width = this.captureCanvas.width;
+    this.frameStorageCanvas.height = this.captureCanvas.height;
+    this.frameStorageContext = this.frameStorageCanvas.getContext('2d');
+    
     this.pixelDiffThreshold = options.pixelDiffThreshold || 32;
     this.scoreThreshold = options.scoreThreshold || 20;
+    this.showDiff = options.showDiff || false;
     
     this.callbacks.onFrame = options.onFrame;
     this.callbacks.onMotion = options.onMotion;
@@ -110,12 +122,17 @@ class DiffCamEngine {
     const currentImageData = this.captureContext.getImageData(0, 0, width, height);
     
     if (this.isReadyToDiff) {
-      // Get previous frame data
-      const prevImageData = this.diffContext.getImageData(0, 0, width, height);
+      // Get previous frame data from internal storage
+      const prevImageData = this.frameStorageContext.getImageData(0, 0, width, height);
       
       // Calculate difference and detect motion
       const diff = this.differenceImage(prevImageData, currentImageData);
       const motionData = this.processMotion(diff, width, height);
+      
+      // Show diff visualization if enabled
+      if (this.showDiff) {
+        this.diffContext.putImageData(diff, 0, 0);
+      }
       
       // Trigger callbacks
       if (this.callbacks.onFrame) {
@@ -127,8 +144,8 @@ class DiffCamEngine {
       }
     }
     
-    // Save current frame for next comparison
-    this.diffContext.putImageData(currentImageData, 0, 0);
+    // Save current frame for next comparison in internal storage
+    this.frameStorageContext.putImageData(currentImageData, 0, 0);
     this.isReadyToDiff = true;
   }
 
@@ -136,7 +153,7 @@ class DiffCamEngine {
    * Calculate difference between two frames
    */
   differenceImage(prev, current) {
-    const diff = this.diffContext.createImageData(prev.width, prev.height);
+    const diff = this.frameStorageContext.createImageData(prev.width, prev.height);
     
     for (let i = 0; i < prev.data.length; i += 4) {
       const diffR = Math.abs(current.data[i] - prev.data[i]);
@@ -268,6 +285,13 @@ class DiffCamEngine {
   setSensitivity(pixelThreshold, scoreThreshold) {
     this.pixelDiffThreshold = pixelThreshold;
     this.scoreThreshold = scoreThreshold;
+  }
+
+  /**
+   * Toggle diff visualization
+   */
+  setShowDiff(show) {
+    this.showDiff = show;
   }
 }
 

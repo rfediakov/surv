@@ -10,6 +10,7 @@ function CameraApp() {
   const [motionCount, setMotionCount] = useState(0);
   const [sensitivity, setSensitivity] = useState({ pixel: 32, score: 20 });
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showDiffVisualization, setShowDiffVisualization] = useState(false);
   
   // Info display states
   const [showServerInfo, setShowServerInfo] = useState(true);
@@ -161,6 +162,7 @@ function CameraApp() {
         motionCanvas: motionCanvasRef.current,
         pixelDiffThreshold: sensitivity.pixel,
         scoreThreshold: sensitivity.score,
+        showDiff: showDiffVisualization,
         onMotion: (motionData) => {
           // Use arrow function to maintain correct reference
           console.log('Motion detected:', motionData);
@@ -222,6 +224,12 @@ function CameraApp() {
     
     if (engineRef.current) {
       engineRef.current.setSensitivity(newSensitivity.pixel, newSensitivity.score);
+    }
+  };
+
+  const toggleDiffVisualization = () => {
+    if (engineRef.current) {
+      engineRef.current.setShowDiff(showDiffVisualization);
     }
   };
 
@@ -482,7 +490,12 @@ function CameraApp() {
                   <div className="canvas-wrapper">
                     <canvas ref={captureCanvasRef} width="640" height="480" className="main-canvas"></canvas>
                     <canvas ref={motionCanvasRef} width="640" height="480" className="overlay-canvas"></canvas>
-                    <canvas ref={diffCanvasRef} width="640" height="480" style={{ display: 'none' }}></canvas>
+                    <canvas 
+                      ref={diffCanvasRef} 
+                      width="640" 
+                      height="480" 
+                      className={`diff-canvas ${showDiffVisualization ? 'visible' : 'hidden'}`}
+                    ></canvas>
                   </div>
                   
                   <div className="motion-counter">
@@ -654,6 +667,20 @@ function CameraApp() {
                     />
                     Alert Sound
                   </label>
+                </div>
+                <div className="setting-item">
+                  <label>
+                    <input 
+                      type="checkbox" 
+                      checked={showDiffVisualization}
+                      onChange={(e) => {
+                        setShowDiffVisualization(e.target.checked);
+                        toggleDiffVisualization();
+                      }}
+                    />
+                    Show Diff Visualization
+                  </label>
+                  <small>Display motion heatmap overlay like DiffCam example</small>
                 </div>
                 <div className="setting-item">
                   <label>
