@@ -1,18 +1,27 @@
 {
   "name": "surveillance-system",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Motion detection surveillance system using DiffCam Engine, Socket.IO, and React",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "nodemon": "nodemon server.js"
   },
-  "keywords": ["surveillance", "motion-detection", "socket.io", "react"],
+  "keywords": [
+    "surveillance",
+    "motion-detection",
+    "socket.io",
+    "react"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "express": "^4.18.2",
     "socket.io": "^4.6.1"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  },
+  "type": "module"
 }

@@ -20,7 +20,7 @@ A real-time motion detection surveillance system built with Node.js, DiffCam Eng
 - Uses DiffCam Engine for motion detection
 - Draws bounding boxes around motion
 - Sends snapshots to server via Socket.IO
-- Plays local alert sound (optional)
+- Plays local alert sound
 
 ### Server (Node.js)
 - Express server for serving static files
