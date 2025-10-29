@@ -200,7 +200,6 @@ body.theme-kali {
 /* Controls */
 .controls {
   background: var(--bg-primary);
-  padding: 20px;
   border-radius: 10px;
   box-shadow: 0 4px 6px var(--shadow);
   border: 1px solid var(--border-color);
@@ -209,7 +208,7 @@ body.theme-kali {
 .button-group {
   display: flex;
   gap: 10px;
-  margin-bottom: 20px;
+  /* margin-bottom: 20px; */
 }
 
 .btn {
@@ -340,6 +339,12 @@ body.theme-kali {
   display: block;
   width: 100%;
   height: auto;
+}
+
+@media (max-width: 1000px) {
+  .live-view {
+    max-width: 300px; /* or any width you want */
+  }
 }
 
 .live-overlay {
