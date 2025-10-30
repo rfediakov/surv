@@ -25,7 +25,7 @@ function CameraApp() {
   const [editNameValue, setEditNameValue] = useState("");
 
   // New feature states
-  const [currentTheme, setCurrentTheme] = useState("");
+  const [currentTheme, setCurrentTheme] = useState("kali");
   const [showConnectionInfo, setShowConnectionInfo] = useState(true);
   const [showVideoContainer, setShowVideoContainer] = useState(true);
   const [showSettingsContainer, setShowSettingsContainer] = useState(true);
