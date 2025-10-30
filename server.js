@@ -43,14 +43,11 @@ const io = new Server(httpsServer);
 
 const PORT = process.env.PORT || 3000;
 
-console.log('SERVER_IP:PORT', SERVER_IP, ':',  PORT);
-console.log('port', PORT);
+console.log('SERVER_IP:PORT  |', SERVER_IP,':',PORT);
 
 // ✅ FIX: Serve static files from /public *without* requiring /public prefix in URLs
-// e.g. /libs/react.development.js will serve from public/libs/react.development.js
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ✅ OPTIONAL: Add explicit routes for clarity (index, camera, viewer)
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -71,7 +68,6 @@ io.on('connection', (socket) => {
     // get client IP in a cross-platform way; strip IPv6 prefix if present
     const rawIp = socket.handshake.address || '';
     const clientIp = rawIp.replace(/^.*:/, ''); // removes leading ::ffff: on some setups
-    console.log('clientIp', clientIp);
   
     // default name = ip until user renames
     clients[socket.id] = { name: clientIp, ip: clientIp };
@@ -80,7 +76,9 @@ io.on('connection', (socket) => {
     io.emit('clients', Object.values(clients));
     io.emit('server_ip', { ip: SERVER_IP });
   
-    console.log('Client connected', socket.id, clientIp);
+    // console.log('Client connected', socket.id, clientIp);
+    // console.log('Client connected', socket.conn.remoteAddress || 'unknown');
+    // console.log(clientIp.length > 1 ? clientIp : 'Server', '- connected');
   
     // listen for rename from client
     socket.on('set_name', (newName) => {
@@ -88,28 +86,40 @@ io.on('connection', (socket) => {
       clients[socket.id].name = newName && newName.trim() ? newName.trim() : clients[socket.id].ip;
       io.emit('clients', Object.values(clients));
     });
+
+    const clientInfo = {
+      id: socket.id,
+      type: null,
+      address: socket.handshake.address,
+      connectedAt: new Date().toISOString(),
+      ip: socket.conn.remoteAddress || 'unknown'
+    };
+
+    // console.log('clientInfo', clientInfo);
   
     socket.on('disconnect', () => {
       delete clients[socket.id];
       io.emit('clients', Object.values(clients));
-      console.log('Client disconnected', socket.id);
+      // console.log('Client disconnected', socket.conn.remoteAddress || 'unknown');
+      // console.log(clientIp.length > 1 ? clientIp : 'Server', '- disconnected');
     });
-  const clientInfo = {
-    id: socket.id,
-    type: null,
-    address: socket.handshake.address,
-    connectedAt: new Date().toISOString(),
-    ip: socket.conn.remoteAddress || 'unknown'
-  };
+  // const clientInfo = {
+  //   id: socket.id,
+  //   type: null,
+  //   address: socket.handshake.address,
+  //   connectedAt: new Date().toISOString(),
+  //   ip: socket.conn.remoteAddress || 'unknown'
+  // };
   
   connectedClients.set(socket.id, clientInfo);
   
-  console.log(`Client connected: ${socket.id} from ${clientInfo.ip}`);
+  // console.log(`Client connected: ${socket.id, rawIp} from ${clientInfo.ip}`);
 
   socket.on('register', (type) => {
     socket.clientType = type;
     clientInfo.type = type;
-    console.log(`Client ${socket.id} registered as ${type}`);
+    // console.log(`Client ${socket.conn.remoteAddress} registered as ${type}`);
+    console.log(clientIp.length > 1 ? clientIp : 'Localhost    ', '- connected as', type);
     
     if (type === 'viewer') {
       socket.join('viewers');
@@ -161,7 +171,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    console.log(`Client disconnected: ${socket.id} (${socket.clientType || 'unknown'})`);
+    // console.log(`Client disconnected: ${socket.id} (${socket.clientType || 'unknown'})`);
+    // clientIp.length > 1 ? clientIp : 'Server'
+    // console.log('Client disconnected', socket.clientType, clientIp.length > 1 ? clientIp : 'Localhost',);
+    console.log(clientIp.length > 1 ? clientIp : 'Localhost', 'disconnected as', socket.clientType);
     connectedClients.delete(socket.id);
     broadcastClientList();
   });
