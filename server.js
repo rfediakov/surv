@@ -5,11 +5,29 @@ import express from 'express';
 import { Server } from 'socket.io';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import os from 'os';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+
+function getServerIp() {
+  const nets = os.networkInterfaces();
+  // console.log('nets', nets);
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name]) {
+      // skip internal (i.e. 127.0.0.1) and non-ipv4
+      if (net.family === 'IPv4' && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+  return '127.0.0.1';
+}
+
+const SERVER_IP = getServerIp();
+let clients = {}; // socket.id => { name, ip }
 
 // Load HTTPS key and certificate
 const options = {
@@ -25,6 +43,7 @@ const io = new Server(httpsServer);
 
 const PORT = process.env.PORT || 3000;
 
+console.log('SERVER_IP:PORT', SERVER_IP, ':',  PORT);
 console.log('port', PORT);
 
 // ✅ FIX: Serve static files from /public *without* requiring /public prefix in URLs
@@ -49,6 +68,32 @@ const connectedClients = new Map();
 
 // ✅ Socket.IO logic
 io.on('connection', (socket) => {
+    // get client IP in a cross-platform way; strip IPv6 prefix if present
+    const rawIp = socket.handshake.address || '';
+    const clientIp = rawIp.replace(/^.*:/, ''); // removes leading ::ffff: on some setups
+    console.log('clientIp', clientIp);
+  
+    // default name = ip until user renames
+    clients[socket.id] = { name: clientIp, ip: clientIp };
+  
+    // inform everyone about current clients and server ip
+    io.emit('clients', Object.values(clients));
+    io.emit('server_ip', { ip: SERVER_IP });
+  
+    console.log('Client connected', socket.id, clientIp);
+  
+    // listen for rename from client
+    socket.on('set_name', (newName) => {
+      if (!clients[socket.id]) return;
+      clients[socket.id].name = newName && newName.trim() ? newName.trim() : clients[socket.id].ip;
+      io.emit('clients', Object.values(clients));
+    });
+  
+    socket.on('disconnect', () => {
+      delete clients[socket.id];
+      io.emit('clients', Object.values(clients));
+      console.log('Client disconnected', socket.id);
+    });
   const clientInfo = {
     id: socket.id,
     type: null,

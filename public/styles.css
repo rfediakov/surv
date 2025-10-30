@@ -200,7 +200,6 @@ body.theme-kali {
 /* Controls */
 .controls {
   background: var(--bg-primary);
-  padding: 20px;
   border-radius: 10px;
   box-shadow: 0 4px 6px var(--shadow);
   border: 1px solid var(--border-color);
@@ -209,7 +208,7 @@ body.theme-kali {
 .button-group {
   display: flex;
   gap: 10px;
-  margin-bottom: 20px;
+  /* margin-bottom: 20px; */
 }
 
 .btn {
@@ -340,6 +339,12 @@ body.theme-kali {
   display: block;
   width: 100%;
   height: auto;
+}
+
+@media (max-width: 1000px) {
+  .live-view {
+    max-width: 300px; /* or any width you want */
+  }
 }
 
 .live-overlay {
@@ -618,11 +623,19 @@ body.theme-kali {
 .client-item {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 8px 12px;
   margin-bottom: 5px;
   background: var(--bg-secondary);
   border-radius: 6px;
   font-size: 13px;
+}
+
+.client-name-wrapper {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
 }
 
 .client-type {
@@ -638,6 +651,75 @@ body.theme-kali {
 .client-id {
   color: var(--text-secondary);
   font-family: monospace;
+}
+
+.client-edit-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+
+.client-name-input {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.client-name-input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+}
+
+.client-edit-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-icon {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.edit-btn {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.edit-btn:hover {
+  opacity: 1;
+  background: var(--bg-primary);
+  color: var(--accent-color);
+}
+
+.save-btn {
+  color: var(--success-color);
+  border: 1px solid var(--success-color);
+}
+
+.save-btn:hover {
+  background: var(--success-color);
+  color: white;
+}
+
+.cancel-btn {
+  color: var(--danger-color);
+  border: 1px solid var(--danger-color);
+}
+
+.cancel-btn:hover {
+  background: var(--danger-color);
+  color: white;
 }
 
 .no-clients {
