@@ -43,6 +43,7 @@ const io = new Server(httpsServer);
 
 const PORT = process.env.PORT || 3000;
 
+console.log('SERVER_IP:PORT', SERVER_IP, ':',  PORT);
 console.log('port', PORT);
 
 // ✅ FIX: Serve static files from /public *without* requiring /public prefix in URLs
