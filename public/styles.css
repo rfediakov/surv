@@ -203,6 +203,7 @@ body.theme-kali {
   border-radius: 10px;
   box-shadow: 0 4px 6px var(--shadow);
   border: 1px solid var(--border-color);
+  margin-bottom: 20px;
 }
 
 .button-group {

@@ -61,6 +61,7 @@ function CameraApp() {
 
     socketRef.current.on("connect", () => {
       console.log("Connected to server");
+      console.log(socketRef.current);
       socketRef.current.emit("register", "camera");
       setStatus("Connected to server");
 
@@ -81,6 +82,7 @@ function CameraApp() {
 
     // Handle client list updates
     socketRef.current.on("client-list-updated", (clients) => {
+      console.log("Client list updated:", clients);
       setClientList(clients);
     });
 
@@ -310,7 +312,9 @@ function CameraApp() {
   const getClientDisplayName = (client) => {
     const customName = clientNames[client.id];
     if (customName) return customName;
-    return `${client.type || "unknown"}-${client.id.slice(0, 8)}`;
+    // return `${client.type || "unknown"}-${client.id.slice(0, 8)}`;
+    // return `${client.ip.slice(0, 8)}`;
+    return `${client.ip}`;
   };
 
   // Format time helper
@@ -363,6 +367,21 @@ function CameraApp() {
           </button>
         </div>
       )}
+
+      {/* Camera Control Button - Always Visible */}
+      <div className="controls">
+        <div className="button-group">
+          {!isActive ? (
+            <button onClick={startCamera} className="btn btn-primary">
+              ▶️ Start Camera
+            </button>
+          ) : (
+            <button onClick={stopCamera} className="btn btn-danger">
+              ⏹️ Stop Camera
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Connection Info Section */}
       {showConnectionInfo &&
@@ -506,21 +525,6 @@ function CameraApp() {
             )}
           </>
         )}
-
-      {/* Camera Control Button - Always Visible */}
-      <div className="controls">
-        <div className="button-group">
-          {!isActive ? (
-            <button onClick={startCamera} className="btn btn-primary">
-              ▶️ Start Camera
-            </button>
-          ) : (
-            <button onClick={stopCamera} className="btn btn-danger">
-              ⏹️ Stop Camera
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* Live View Section */}
       <div className="main-content">
