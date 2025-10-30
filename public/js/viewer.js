@@ -1,7 +1,6 @@
 /**
  * Viewer Component - React-based surveillance viewer
  */
-
 const { useState, useEffect, useRef } = React;
 
 function ViewerApp() {
@@ -19,7 +18,6 @@ function ViewerApp() {
   const [clientList, setClientList] = useState([]);
   const [wifiSignal, setWifiSignal] = useState(0);
   
-  //贮藏自定义客户端名称
   const [clientNames, setClientNames] = useState({});
   const [editingClientId, setEditingClientId] = useState(null);
   const [editNameValue, setEditNameValue] = useState('');
@@ -33,11 +31,11 @@ function ViewerApp() {
   const [appVersion] = useState('1.1.0');
   
   // Collapsible section states
-  const [showHeader, setShowHeader] = useState(true);
+  const [showHeader, setShowHeader] = useState(false);
   const [showConnectionSection, setShowConnectionSection] = useState(true);
   const [showLiveViewSection, setShowLiveViewSection] = useState(true);
   const [showAlertsSection, setShowAlertsSection] = useState(true);
-  const [showSettingsSection, setShowSettingsSection] = useState(true);
+  const [showSettingsSection, setShowSettingsSection] = useState(false);
   
   // Latest activity timestamps
   const [lastActivity, setLastActivity] = useState({
@@ -86,6 +84,7 @@ function ViewerApp() {
 
     // Simulate WiFi signal strength
     const updateWiFiSignal = () => {
+      console.log('Updating WiFi signal', navigator);
       if (navigator.connection) {
         const connection = navigator.connection;
         const strengthMap = {
