@@ -812,7 +812,7 @@ body.theme-kali {
 }
 
 .container-toggle:hover {
-  background: var(--bg-secondary);
+  /* background: var(--bg-secondary); */
 }
 
 .collapse-icon {
@@ -937,7 +937,7 @@ body.theme-kali {
 }
 
 .collapsed-section {
-  margin-bottom: 10px;
+  margin-bottom: 2px;
 }
 
 .expand-btn {
