@@ -23,7 +23,7 @@ function ViewerApp() {
   const [editNameValue, setEditNameValue] = useState('');
   
   // New feature states
-  const [currentTheme, setCurrentTheme] = useState('');
+  const [currentTheme, setCurrentTheme] = useState('pentagon');
   const [showConnectionInfo, setShowConnectionInfo] = useState(true);
   const [showLiveView, setShowLiveView] = useState(true);
   const [showAlertsPanel, setShowAlertsPanel] = useState(true);
@@ -291,7 +291,8 @@ function ViewerApp() {
   const getClientDisplayName = (client) => {
     const customName = clientNames[client.id];
     if (customName) return customName;
-    return `${client.type || 'unknown'}-${client.id.slice(0, 8)}`;
+    // return `${client.type || 'unknown'}-${client.id.slice(0, 8)}`;
+    return `${client.ip}`;
   };
 
   return (
