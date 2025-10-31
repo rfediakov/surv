@@ -153,7 +153,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('motion-detected', (data) => {
-    console.log(`Motion detected from camera ${socket.id}`);
+    console.log(`Motion detected from camera ${clientIp}`);
     io.to('viewers').emit('motion-alert', {
       image: data.image,
       timestamp: data.timestamp,
