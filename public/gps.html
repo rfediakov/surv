@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>GPS Viewer</title>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src='https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.js'></script>
+  <link href='https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.css' rel='stylesheet' />
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; }
+    #map { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script>
+    mapboxgl.accessToken = 'YOUR_MAPBOX_TOKEN_HERE';
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style: 'mapbox://styles/mapbox/streets-v12',
+      center: [0,0],
+      zoom: 2
+    });
+
+    const socket = io.connect(window.location.origin);
+    const markers = {};
+
+    socket.emit('register', 'viewer');
+    socket.emit('request-gps-data');
+
+    socket.on('gps-data', (gpsData) => {
+      Object.entries(gpsData).forEach(([id, pos]) => {
+        if (!markers[id]) {
+          markers[id] = new mapboxgl.Marker().setLngLat([pos.lon, pos.lat]).addTo(map);
+        } else {
+          markers[id].setLngLat([pos.lon, pos.lat]);
+        }
+      });
+
+      // remove markers of disconnected clients
+      Object.keys(markers).forEach(id => {
+        if (!gpsData[id]) {
+          markers[id].remove();
+          delete markers[id];
+        }
+      });
+    });
+  </script>
+</body>
+</html>

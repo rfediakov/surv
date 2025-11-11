@@ -11,6 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+let gpsData = {}; // socket.id => { lat, lon, timestamp }
 
 function getServerIp() {
   const nets = os.networkInterfaces();
@@ -58,6 +59,10 @@ app.get('/camera', (req, res) => {
 
 app.get('/viewer', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'viewer.html'));
+});
+
+app.get('/gps', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'gps-viewer.html'));
 });
 
 // Track connected clients
@@ -178,6 +183,26 @@ io.on('connection', (socket) => {
     connectedClients.delete(socket.id);
     broadcastClientList();
   });
+
+  // 📍 Receive GPS update from client
+  socket.on('gps-update', (data) => {
+    if (!data || typeof data.lat !== 'number' || typeof data.lon !== 'number') return;
+    gpsData[socket.id] = { ...data, timestamp: new Date().toISOString(), ip: clients[socket.id]?.ip || 'unknown' };
+    // Broadcast to all viewers
+    io.to('viewers').emit('gps-data', gpsData);
+  });
+
+  // 🧭 Send current gps data to new viewer when it connects
+  socket.on('request-gps-data', () => {
+    socket.emit('gps-data', gpsData);
+  });
+
+  // 🧹 Clean up on disconnect
+  socket.on('disconnect', () => {
+    delete gpsData[socket.id];
+    io.to('viewers').emit('gps-data', gpsData);
+  });
+  // End GPS section
 
   socket.on('error', (error) => {
     console.error(`Socket error from ${socket.id}:`, error);
